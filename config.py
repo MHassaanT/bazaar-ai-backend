@@ -21,7 +21,9 @@ class Settings(BaseSettings):
     # API
     api_host: str = "0.0.0.0"
     api_port: int = 8000
+    # CORS
     frontend_url: str = "http://localhost:3000"
+    extra_origins: str = "" # Comma-separated list
 
     # Environment
     environment: str = "development"
@@ -35,8 +37,17 @@ class Settings(BaseSettings):
         origins = [
             "http://localhost:3000",
             "http://localhost:3001",
+            "http://127.0.0.1:3000",
+            "http://127.0.0.1:3001",
             self.frontend_url,
+            "https://bazaar-ai-plum.vercel.app",
         ]
+        
+        # Add extra origins if provided
+        if self.extra_origins:
+            extra = [o.strip() for o in self.extra_origins.split(",") if o.strip()]
+            origins.extend(extra)
+            
         return list(set(o for o in origins if o))
 
 
