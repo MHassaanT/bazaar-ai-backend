@@ -1,0 +1,51 @@
+"""
+Bazaar AI — API Main Entry Point
+FastAPI application configuration and router registration.
+"""
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from routes import predict, data, history
+from config import settings
+import uvicorn
+
+app = FastAPI(
+    title="Bazaar AI API",
+    description="AI-Powered Market Demand Prediction Engine for Pakistan",
+    version="1.0.0"
+)
+
+# CORS configuration
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Route registration
+app.include_router(predict.router, prefix="/api")
+app.include_router(data.router, prefix="/api")
+app.include_router(history.router, prefix="/api")
+
+@app.get("/")
+async def root():
+    return {
+        "status": "online",
+        "service": "Bazaar AI Prediction Engine",
+        "version": "1.0.0",
+        "environment": settings.environment
+    }
+
+@app.get("/health")
+async def health_check():
+    return {"status": "healthy"}
+
+if __name__ == "__main__":
+    uvicorn.run(
+        "main:app",
+        host=settings.api_host,
+        port=settings.api_port,
+        reload=not settings.is_production
+    )

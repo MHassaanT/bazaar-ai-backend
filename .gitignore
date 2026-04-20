@@ -1,0 +1,49 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# ML models and large data
+models/*.pkl
+data/*.csv
+# dataset.csv is in the root, but if copied here it should be ignored if not needed for production
+# However, we are including the data folder for now as per plan
+!data/pakistan_market_demand_dataset.csv
+!models/random_forest_model.pkl
+
+# IDEs
+.vscode/
+.idea/
+.DS_Store
