@@ -5,18 +5,16 @@ Retrieves historical prediction logs or dataset trends.
 
 from fastapi import APIRouter
 from schemas.data_schema import HistoryPoint
-import pandas as pd
+from ml.loader import get_dataset
 import os
 
 router = APIRouter(tags=["history"])
 
 @router.get("/history/{city}/{product}", response_model=list[HistoryPoint])
 async def get_history(city: str, product: str):
-    data_path = "data/pakistan_market_demand_dataset.csv"
-    if not os.path.exists(data_path):
+    df = get_dataset()
+    if df is None:
         return []
-    
-    df = pd.read_csv(data_path)
     
     # Filter for city and product
     history_df = df[(df['city'] == city) & (df['product'] == product)]

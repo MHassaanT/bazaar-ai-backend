@@ -5,7 +5,7 @@ Provides endpoints for cities, products, and categories.
 
 from fastapi import APIRouter, HTTPException
 from schemas.data_schema import City, Product, ProductGroup, BusinessType, HeatmapData, HeatmapCell
-import pandas as pd
+from ml.loader import get_dataset
 import os
 
 router = APIRouter(tags=["data"])
@@ -50,11 +50,10 @@ async def get_business_types():
 async def get_products():
     # In a real app, we'd load this from a DB or Config
     # Grouping products by category for the UI
-    data_path = "data/pakistan_market_demand_dataset.csv"
-    if not os.path.exists(data_path):
+    df = get_dataset()
+    if df is None:
         return []
     
-    df = pd.read_csv(data_path)
     groups = []
     for cat in sorted(df['category'].unique()):
         prods = df[df['category'] == cat][['product', 'unit']].drop_duplicates()
@@ -68,11 +67,9 @@ async def get_products():
 
 @router.get("/explore/heatmap", response_model=HeatmapData)
 async def get_heatmap_data(city: str = None, product: str = None):
-    data_path = "data/pakistan_market_demand_dataset.csv"
-    if not os.path.exists(data_path):
-        raise HTTPException(status_code=503, detail="Dataset not found")
-        
-    df = pd.read_csv(data_path)
+    df = get_dataset()
+    if df is None:
+        raise HTTPException(status_code=503, detail="Dataset not found or still loading")
     
     # Calculate average demand per city/product for the latest year in dataset
     latest_year = df['year'].max()
