@@ -1,33 +1,26 @@
-"""
-Bazaar AI — API Main Entry Point
-FastAPI application configuration and router registration.
-"""
-
+import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+from config import settings
+from routes import predict, data, history
 from ml.loader import get_dataset
 from ml.predictor import predictor
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup logic
     print("🚀 Starting Bazaar AI Backend lifespan...")
-    
-    # Pre-load dataset
     try:
         get_dataset()
     except Exception as e:
         print(f"⚠️ Warning: Dataset pre-loading failed: {e}")
-        
-    # Pre-load ML Model
     try:
         predictor.load_model()
     except Exception as e:
         print(f"⚠️ Warning: ML model pre-loading failed: {e}")
-        
-    print("✅ Startup sequence complete. Application is ready.")
+    print("✅ Startup complete.")
     yield
-    # Shutdown logic
-    print("🛑 Shutting down Bazaar AI Backend...")
+    print("🛑 Shutting down...")
 
 app = FastAPI(
     title="Bazaar AI API",
@@ -36,7 +29,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -45,28 +37,17 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Route registration
 app.include_router(predict.router, prefix="/api")
 app.include_router(data.router, prefix="/api")
 app.include_router(history.router, prefix="/api")
 
 @app.get("/")
 async def root():
-    return {
-        "status": "online",
-        "service": "Bazaar AI Prediction Engine",
-        "version": "1.0.0",
-        "environment": settings.environment
-    }
+    return {"status": "online", "service": "Bazaar AI Prediction Engine", "version": "1.0.0", "environment": settings.environment}
 
 @app.get("/health")
 async def health_check():
     return {"status": "healthy"}
 
 if __name__ == "__main__":
-    uvicorn.run(
-        "main:app",
-        host=settings.api_host,
-        port=settings.api_port,
-        reload=not settings.is_production
-    )
+    uvicorn.run("main:app", host=settings.api_host, port=settings.api_port, reload=not settings.is_production)

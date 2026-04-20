@@ -41,7 +41,11 @@ data/*.csv
 # dataset.csv is in the root, but if copied here it should be ignored if not needed for production
 # However, we are including the data folder for now as per plan
 !data/pakistan_market_demand_dataset.csv
+# Un-ignore required model artifacts
 !models/random_forest_model.pkl
+!models/label_encoders.pkl
+!models/scaler.pkl
+!models/feature_columns.pkl
 
 # IDEs
 .vscode/
