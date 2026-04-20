@@ -19,12 +19,28 @@ class Predictor:
 
     def load_model(self):
         model_path = os.path.join(MODELS_DIR, 'random_forest_model.pkl')
-        if os.path.exists(model_path):
+        
+        # Check if basic model exists
+        if not os.path.exists(model_path):
+            print(f"⚠️ Warning: Model artifact not found at {model_path}. Prediction will be disabled.")
+            return
+
+        try:
+            # Check if all preprocessor components exist
+            required_files = ['label_encoders.pkl', 'scaler.pkl', 'feature_columns.pkl']
+            missing = [f for f in required_files if not os.path.exists(os.path.join(MODELS_DIR, f))]
+            
+            if missing:
+                print(f"⚠️ Warning: Missing preprocessor components: {missing}. Prediction will be disabled.")
+                return
+
             self.model = joblib.load(model_path)
             self.preprocessor = Preprocessor.load(MODELS_DIR)
             print("📦 ML Model and Preprocessor loaded successfully.")
-        else:
-            print("⚠️ Warning: Model artifacts not found. Please run train_model.py.")
+        except Exception as e:
+            print(f"❌ Error loading ML artifacts: {e}")
+            self.model = None
+            self.preprocessor = None
 
     def predict(self, input_data: dict):
         if not self.model:

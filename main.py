@@ -3,16 +3,37 @@ Bazaar AI — API Main Entry Point
 FastAPI application configuration and router registration.
 """
 
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from routes import predict, data, history
-from config import settings
-import uvicorn
+from contextlib import asynccontextmanager
+from ml.loader import get_dataset
+from ml.predictor import predictor
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup logic
+    print("🚀 Starting Bazaar AI Backend lifespan...")
+    
+    # Pre-load dataset
+    try:
+        get_dataset()
+    except Exception as e:
+        print(f"⚠️ Warning: Dataset pre-loading failed: {e}")
+        
+    # Pre-load ML Model
+    try:
+        predictor.load_model()
+    except Exception as e:
+        print(f"⚠️ Warning: ML model pre-loading failed: {e}")
+        
+    print("✅ Startup sequence complete. Application is ready.")
+    yield
+    # Shutdown logic
+    print("🛑 Shutting down Bazaar AI Backend...")
 
 app = FastAPI(
     title="Bazaar AI API",
     description="AI-Powered Market Demand Prediction Engine for Pakistan",
-    version="1.0.0"
+    version="1.0.0",
+    lifespan=lifespan
 )
 
 # CORS configuration
