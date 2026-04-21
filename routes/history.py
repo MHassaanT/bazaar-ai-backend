@@ -41,6 +41,10 @@ async def get_history(city: str, product: str):
 @router.get("/history/my")
 async def get_my_history(limit: int = 20, user = Depends(get_current_user)):
     uid = user["uid"]
+    
+    if db is None:
+        return []
+
     now = datetime.utcnow()
     thirty_days_ago = now - timedelta(days=30)
     
@@ -63,6 +67,9 @@ async def get_my_history(limit: int = 20, user = Depends(get_current_user)):
 
 @router.delete("/history/{prediction_id}")
 async def delete_history_item(prediction_id: str, user = Depends(get_current_user)):
+    if db is None:
+        return {"status": "ok"}
+
     uid = user["uid"]
     doc_ref = db.collection("user_predictions").document(prediction_id)
     doc = doc_ref.get()

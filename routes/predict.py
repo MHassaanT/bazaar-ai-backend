@@ -48,13 +48,12 @@ async def predict_demand(request: PredictRequest, background_tasks: BackgroundTa
     uid = user["uid"]
     
     # 1. Fetch user profile from Firestore
-    user_doc_ref = db.collection("users").document(uid)
-    user_doc = user_doc_ref.get()
-    
-    if not user_doc.exists:
-        raise HTTPException(status_code=404, detail="User profile not found")
-    
-    user_data = user_doc.to_dict()
+    user_data = {"plan": "free", "credits_remaining": 15}
+    if db:
+        user_doc_ref = db.collection("users").document(uid)
+        user_doc = user_doc_ref.get()
+        if user_doc.exists:
+            user_data = user_doc.to_dict()
     
     # 2. Check plan and credits
     if user_data.get("plan", "free") == "free":
@@ -69,11 +68,14 @@ async def predict_demand(request: PredictRequest, background_tasks: BackgroundTa
             )
         
         # 3. Deduct 1 credit
-        user_doc_ref.update({
-            "credits_used": firestore.Increment(1),
-            "credits_remaining": firestore.Increment(-1),
-            "last_active": firestore.SERVER_TIMESTAMP,
-        })
+        if db:
+            user_doc_ref = db.collection("users").document(uid)
+            if user_doc_ref.get().exists:
+                user_doc_ref.update({
+                    "credits_used": firestore.Increment(1),
+                    "credits_remaining": firestore.Increment(-1),
+                    "last_active": firestore.SERVER_TIMESTAMP,
+                })
 
     # In a real scenario, we'd fetch these from a database or use more features
     # For the demo, we simulate some of the contextual insights
