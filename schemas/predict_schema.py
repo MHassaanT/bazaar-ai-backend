@@ -64,3 +64,15 @@ class PredictResponse(BaseModel):
 class PredictErrorResponse(BaseModel):
     error: str
     detail: str
+
+class BestCitiesRequest(BaseModel):
+    product: str
+    category: str
+    business_type: str
+    target_month: int = Field(..., ge=1, le=12)
+    target_year: int = Field(..., ge=2024, le=2030)
+
+class BestProductsRequest(BaseModel):
+    city: str
+    target_month: int = Field(..., ge=1, le=12)
+    target_year: int = Field(..., ge=2024, le=2030)

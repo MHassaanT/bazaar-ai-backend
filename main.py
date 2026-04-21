@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from config import settings
-from routes import predict, data, history
+from routes import predict, data, history, users, recommend
 from ml.loader import get_dataset
 from ml.predictor import predictor
 
@@ -40,6 +40,8 @@ app.add_middleware(
 app.include_router(predict.router, prefix="/api")
 app.include_router(data.router, prefix="/api")
 app.include_router(history.router, prefix="/api")
+app.include_router(users.router, prefix="/api")
+app.include_router(recommend.router, prefix="/api")
 
 @app.get("/")
 async def root():

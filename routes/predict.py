@@ -3,29 +3,77 @@ Bazaar AI — Prediction Routes
 Handles demand forecasting requests and Firestore logging.
 """
 
-from fastapi import APIRouter, HTTPException, BackgroundTasks
+from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends
 from schemas.predict_schema import PredictRequest, PredictResponse, HistoricalPoint
 from ml.predictor import predictor
 from firebase_config import db
+from firebase_admin import firestore
 import datetime
 import random
+from middleware.auth_middleware import get_current_user
 
 router = APIRouter(tags=["prediction"])
 
-def log_prediction_to_firestore(prediction_data: dict):
+def log_prediction_to_firestore(prediction_data: dict, uid: str, email: str, city: str, product: str, category: str, business_type: str, target_month: int, target_year: int):
     if db:
         try:
-            db.collection("predictions_log").add({
-                **prediction_data,
-                "timestamp": datetime.datetime.now(datetime.timezone.utc)
+            now = datetime.datetime.now(datetime.timezone.utc)
+            expires_at = now + datetime.timedelta(days=30)
+            db.collection("user_predictions").add({
+                "user_id": uid,
+                "user_email": email,
+                "city": city,
+                "product": product,
+                "category": category,
+                "business_type": business_type,
+                "target_month": target_month,
+                "target_year": target_year,
+                "predicted_demand": prediction_data.get("predicted_demand_level"),
+                "demand_label": prediction_data.get("demand_label"),
+                "demand_trend": prediction_data.get("demand_trend"),
+                "price_risk_score": prediction_data.get("price_risk_score"),
+                "price_risk_label": prediction_data.get("price_risk_label"),
+                "recommendation": prediction_data.get("recommendation"),
+                "queried_at": now,
+                "expires_at": expires_at,
             })
         except Exception as e:
             print(f"Failed to log to Firestore: {e}")
 
 @router.post("/predict", response_model=PredictResponse)
-async def predict_demand(request: PredictRequest, background_tasks: BackgroundTasks):
+async def predict_demand(request: PredictRequest, background_tasks: BackgroundTasks, user = Depends(get_current_user)):
     if not predictor.model:
         raise HTTPException(status_code=503, detail="ML Model not loaded. Please train the model first.")
+
+    uid = user["uid"]
+    
+    # 1. Fetch user profile from Firestore
+    user_doc_ref = db.collection("users").document(uid)
+    user_doc = user_doc_ref.get()
+    
+    if not user_doc.exists:
+        raise HTTPException(status_code=404, detail="User profile not found")
+    
+    user_data = user_doc.to_dict()
+    
+    # 2. Check plan and credits
+    if user_data.get("plan", "free") == "free":
+        if user_data.get("credits_remaining", 0) <= 0:
+            raise HTTPException(
+                status_code=402,
+                detail={
+                    "error": "NO_CREDITS",
+                    "message": "You have used all 15 free predictions. Upgrade to Pro for unlimited access.",
+                    "upgrade_url": "/pricing"
+                }
+            )
+        
+        # 3. Deduct 1 credit
+        user_doc_ref.update({
+            "credits_used": firestore.Increment(1),
+            "credits_remaining": firestore.Increment(-1),
+            "last_active": firestore.SERVER_TIMESTAMP,
+        })
 
     # In a real scenario, we'd fetch these from a database or use more features
     # For the demo, we simulate some of the contextual insights
@@ -99,6 +147,17 @@ async def predict_demand(request: PredictRequest, background_tasks: BackgroundTa
     )
 
     # Log to Firestore in background
-    background_tasks.add_task(log_prediction_to_firestore, response.model_dump())
+    background_tasks.add_task(
+        log_prediction_to_firestore, 
+        response.model_dump(),
+        uid,
+        user.get("email", ""),
+        request.city,
+        request.product,
+        request.category,
+        request.business_type,
+        request.target_month,
+        request.target_year
+    )
 
     return response

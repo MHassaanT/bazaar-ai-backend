@@ -3,9 +3,12 @@ Bazaar AI — History Routes
 Retrieves historical prediction logs or dataset trends.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends, HTTPException
 from schemas.data_schema import HistoryPoint
 from ml.loader import get_dataset
+from firebase_config import db
+from middleware.auth_middleware import get_current_user
+from datetime import datetime, timedelta
 import os
 
 router = APIRouter(tags=["history"])
@@ -34,3 +37,41 @@ async def get_history(city: str, product: str):
     ]
     
     return points
+
+@router.get("/history/my")
+async def get_my_history(limit: int = 20, user = Depends(get_current_user)):
+    uid = user["uid"]
+    now = datetime.utcnow()
+    thirty_days_ago = now - timedelta(days=30)
+    
+    docs = (
+        db.collection("user_predictions")
+        .where("user_id", "==", uid)
+        .where("expires_at", ">", thirty_days_ago)
+        .order_by("queried_at", direction="DESCENDING")
+        .limit(limit)
+        .stream()
+    )
+    
+    results = []
+    for doc in docs:
+        d = doc.to_dict()
+        d["id"] = doc.id
+        results.append(d)
+        
+    return results
+
+@router.delete("/history/{prediction_id}")
+async def delete_history_item(prediction_id: str, user = Depends(get_current_user)):
+    uid = user["uid"]
+    doc_ref = db.collection("user_predictions").document(prediction_id)
+    doc = doc_ref.get()
+    
+    if not doc.exists:
+        raise HTTPException(status_code=404, detail="Prediction not found")
+        
+    if doc.to_dict().get("user_id") != uid:
+        raise HTTPException(status_code=403, detail="Not authorized to delete this record")
+        
+    doc_ref.delete()
+    return {"status": "ok"}
