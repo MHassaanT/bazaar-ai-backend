@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_port: int = 8000
     # CORS
-    frontend_url: str = "http://localhost:3000"
+    frontend_url: str = "http://bazaar-ai-plum.vercel.app"
     extra_origins: str = "" # Comma-separated list
 
     # Environment

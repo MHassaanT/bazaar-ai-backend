@@ -9,9 +9,11 @@ router = APIRouter(tags=["users"])
 async def register_user(user = Depends(get_current_user)):
     """
     Called after Firebase Auth signup.
-    Creates user profile in Firestore if it doesn't exist.
     """
     uid = user["uid"]
+    if db is None:
+        return {"status": "ok", "user_id": uid, "warning": "db_not_configured"}
+
     user_ref = db.collection("users").document(uid)
     
     if not user_ref.get().exists:
@@ -33,6 +35,18 @@ async def register_user(user = Depends(get_current_user)):
 @router.get("/users/me")
 async def get_me(user = Depends(get_current_user)):
     uid = user["uid"]
+    
+    if db is None:
+        return {
+            "uid": uid,
+            "email": user.get("email"),
+            "display_name": user.get("name", ""),
+            "plan": "free",
+            "credits_total": 15,
+            "credits_used": 0,
+            "credits_remaining": 15
+        }
+
     user_doc = db.collection("users").document(uid).get()
     
     if not user_doc.exists:
