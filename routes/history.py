@@ -51,9 +51,6 @@ async def get_my_history(limit: int = 20, user = Depends(get_current_user)):
     docs = (
         db.collection("user_predictions")
         .where("user_id", "==", uid)
-        .where("expires_at", ">", thirty_days_ago)
-        .order_by("queried_at", direction="DESCENDING")
-        .limit(limit)
         .stream()
     )
     
@@ -63,7 +60,9 @@ async def get_my_history(limit: int = 20, user = Depends(get_current_user)):
         d["id"] = doc.id
         results.append(d)
         
-    return results
+    # Sort in python to bypass Firestore composite index requirement
+    results.sort(key=lambda x: x.get("queried_at", ""), reverse=True)
+    return results[:limit]
 
 @router.delete("/history/{prediction_id}")
 async def delete_history_item(prediction_id: str, user = Depends(get_current_user)):
